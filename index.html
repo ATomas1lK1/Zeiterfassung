@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zeiterfassung</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zeiterfassung">
+<meta name="theme-color" content="#2B6E63">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icon-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
+<link rel="apple-touch-icon" sizes="120x120" href="icon-120.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+</head>
+<body>
+<style>
+  :root {
+    --bg: #F1F0EA;
+    --surface: #FFFFFF;
+    --surface-sunken: #E9E7DF;
+    --ink: #1E2320;
+    --ink-muted: #616B63;
+    --ink-faint: #8B948C;
+    --border: #D9D6CB;
+    --accent: #2B6E63;
+    --accent-ink: #FFFFFF;
+    --accent-soft: #DCEAE6;
+    --running: #C4622B;
+    --running-soft: #F6E2D3;
+    --danger: #B4432E;
+    --shadow: 0 1px 2px rgba(30, 35, 32, 0.06), 0 6px 20px rgba(30, 35, 32, 0.05);
+    --radius-l: 18px;
+    --radius-m: 12px;
+    --radius-s: 8px;
+    --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181A;
+      --surface: #1C2224;
+      --surface-sunken: #101416;
+      --border: #2C3436;
+      --ink: #EEEBE3;
+      --ink-muted: #9BA39D;
+      --ink-faint: #6D7671;
+      --accent: #4FA695;
+      --accent-ink: #06201B;
+      --accent-soft: #1E3733;
+      --running: #E08A4E;
+      --running-soft: #3A2A1C;
+      --danger: #E0705A;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181A; --surface: #1C2224; --surface-sunken: #101416; --border: #2C3436;
+    --ink: #EEEBE3; --ink-muted: #9BA39D; --ink-faint: #6D7671;
+    --accent: #4FA695; --accent-ink: #06201B; --accent-soft: #1E3733;
+    --running: #E08A4E; --running-soft: #3A2A1C; --danger: #E0705A;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme="light"] {
+    --bg: #F1F0EA; --surface: #FFFFFF; --surface-sunken: #E9E7DF; --border: #D9D6CB;
+    --ink: #1E2320; --ink-muted: #616B63; --ink-faint: #8B948C;
+    --accent: #2B6E63; --accent-ink: #FFFFFF; --accent-soft: #DCEAE6;
+    --running: #C4622B; --running-soft: #F6E2D3; --danger: #B4432E;
+    --shadow: 0 1px 2px rgba(30, 35, 32, 0.06), 0 6px 20px rgba(30, 35, 32, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .app {
+    font-family: var(--font-body);
+    color: var(--ink);
+    background: var(--bg);
+    max-width: 460px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  button { font: inherit; color: inherit; }
+  input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg);
+    padding: max(14px, env(safe-area-inset-top, 0px)) 18px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  .title-row h1 {
+    flex: 1; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: none;
+    background: var(--surface-sunken); display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn svg { width: 18px; height: 18px; stroke: var(--ink); }
+  .icon-btn:active { transform: scale(0.94); }
+
+  .date-nav {
+    display: flex; align-items: center; gap: 6px; margin-top: 12px;
+  }
+  .date-nav .chev {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .date-nav .chev svg { width: 16px; height: 16px; stroke: var(--ink-muted); }
+  .date-label {
+    flex: 1; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    font-size: 15px; font-weight: 600; color: var(--ink);
+  }
+  .today-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink-muted);
+    font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  }
+  .today-btn[disabled] { visibility: hidden; }
+
+  .content { flex: 1; padding: 16px 18px 28px; display: flex; flex-direction: column; gap: 22px; }
+
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .section-head .label {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint);
+  }
+  .link-btn { border: none; background: none; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow); overflow: hidden; }
+
+  .project-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .project-row:last-child { border-bottom: none; }
+  .project-row.running { background: var(--running-soft); }
+  .minus-btn {
+    width: 22px; height: 22px; border-radius: 50%; border: none; background: var(--danger); color: #fff;
+    font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  .project-name { flex: 1; font-size: 16px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .project-elapsed {
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; color: var(--running); min-width: 62px; text-align: right;
+  }
+  .run-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--running); display: inline-block; margin-right: 6px; animation: pulse 1.6s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .run-dot { animation: none; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .toggle-btn {
+    border: none; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    background: var(--accent); color: var(--accent-ink);
+  }
+  .toggle-btn.stop { background: var(--running); color: #fff; }
+  .toggle-btn:active { transform: scale(0.96); }
+
+  .add-row { display: flex; gap: 8px; padding: 10px 14px; }
+  .add-row input {
+    flex: 1; border: 1px solid var(--border); background: var(--surface-sunken); border-radius: 10px;
+    padding: 10px 12px; font-size: 15px; color: var(--ink); min-width: 0;
+  }
+  .add-row input::placeholder { color: var(--ink-faint); }
+  .add-submit {
+    width: 40px; height: 40px; border-radius: 10px; border: none; background: var(--accent); color: var(--accent-ink);
+    font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+
+  .empty-state { padding: 22px 16px; text-align: center; color: var(--ink-faint); font-size: 14px; }
+
+  .entry-row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-main { flex: 1; min-width: 0; }
+  .entry-project { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry-time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; }
+  .entry-duration { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
+  .entry-duration.live { color: var(--running); }
+  .delete-entry { border: none; background: none; color: var(--ink-faint); cursor: pointer; padding: 6px; display: flex; }
+  .delete-entry svg { width: 16px; height: 16px; stroke: currentColor; }
+
+  .summary-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip {
+    display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 7px 12px; font-size: 13px;
+  }
+  .chip .chip-name { font-weight: 600; }
+  .chip .chip-dur { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+  .total-row {
+    display: flex; align-items: baseline; justify-content: space-between; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-m); padding: 14px 16px;
+  }
+  .total-row .t-label { font-size: 14px; font-weight: 700; color: var(--ink-muted); }
+  .total-row .t-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; }
+
+  .export-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    border: none; border-radius: var(--radius-m); padding: 14px; background: var(--accent); color: var(--accent-ink);
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .export-btn svg { width: 17px; height: 17px; stroke: currentColor; }
+  .export-btn:active { transform: scale(0.98); }
+  .export-hint { text-align: center; font-size: 12px; color: var(--ink-faint); margin-top: 8px; }
+
+  .sheet-overlay {
+    position: fixed; inset: 0; background: rgba(10, 12, 11, 0.45); display: flex; align-items: flex-end; z-index: 20;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .sheet-overlay.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    background: var(--surface); width: 100%; border-radius: 20px 20px 0 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+    max-width: 460px; margin: 0 auto;
+  }
+  .sheet-overlay.open .sheet { transform: translateY(0); }
+  .sheet h2 { margin: 0 0 10px; font-size: 18px; }
+  .sheet p { margin: 0 0 16px; font-size: 14px; color: var(--ink-muted); line-height: 1.5; }
+  .sheet .danger-btn {
+    width: 100%; border: 1px solid var(--danger); color: var(--danger); background: none; border-radius: var(--radius-m);
+    padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
+  }
+  .sheet .close-btn {
+    width: 100%; border: none; background: var(--surface-sunken); color: var(--ink); border-radius: var(--radius-m);
+    padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+
+  ::-webkit-scrollbar { display: none; }
+</style>
+
+<div class="app">
+  <div class="topbar">
+    <div class="title-row">
+      <h1>Zeiterfassung</h1>
+      <button class="icon-btn" id="infoBtn" aria-label="Info und Einstellungen" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.5" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+    <div class="date-nav">
+      <button class="chev" id="prevDay" aria-label="Vorheriger Tag" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="date-label" id="dateLabel">–</div>
+      <button class="chev" id="nextDay" aria-label="Nächster Tag" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <button class="today-btn" id="todayBtn" type="button">Heute</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <section>
+      <div class="section-head">
+        <span class="label">Projekte</span>
+        <button class="link-btn" id="editToggle" type="button">Bearbeiten</button>
+      </div>
+      <div class="card">
+        <div id="projectList"></div>
+        <form class="add-row" id="addProjectForm">
+          <input id="newProjectName" type="text" placeholder="Neues Projekt…" autocomplete="off" maxlength="60" />
+          <button class="add-submit" type="submit" aria-label="Projekt hinzufügen">+</button>
+        </form>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <span class="label">Einträge</span>
+      </div>
+      <div class="card" id="dayLogCard"></div>
+    </section>
+
+    <section>
+      <div class="section-head"><span class="label">Zusammenfassung</span></div>
+      <div class="summary-chips" id="summaryChips"></div>
+      <div class="total-row">
+        <span class="t-label">Gesamt</span>
+        <span class="t-value" id="totalValue">00:00:00</span>
+      </div>
+    </section>
+
+    <section>
+      <button class="export-btn" id="exportBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 19h14"/></svg>
+        Nach Excel exportieren
+      </button>
+      <div class="export-hint">Exportiert alle Tage als CSV-Datei (öffnet direkt in Excel)</div>
+    </section>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="infoSheet">
+  <div class="sheet">
+    <h2>Über diese App</h2>
+    <p>
+      Alle Daten werden ausschließlich lokal auf diesem Gerät in diesem Browser gespeichert
+      (kein Server, keine Cloud). Exportiere regelmäßig als CSV, um ein Backup zu haben –
+      besonders wenn du den Browser-Cache leerst oder die App neu lädst, können sonst lokale
+      Daten verloren gehen.
+    </p>
+    <button class="danger-btn" id="resetBtn" type="button">Alle Daten löschen</button>
+    <button class="close-btn" id="closeSheet" type="button">Schließen</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var STORAGE_KEY = "zeiterfassung.v1";
+  var state = { projects: [], entries: [] };
+  var currentDate = startOfDay(new Date());
+  var editMode = false;
+  var tickHandle = null;
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function isoDate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function timeNow() { var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return pad(h) + ":" + pad(m) + ":" + pad(s);
+  }
+  function fmtDateLabel(d) {
+    var s = d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+    return s;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        state.projects = parsed.projects || [];
+        state.entries = parsed.entries || [];
+      }
+    } catch (e) { /* corrupt or unavailable storage: start fresh */ }
+  }
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function getRunningEntry() {
+    return state.entries.find(function (e) { return e.end === null; }) || null;
+  }
+
+  function startProject(projectId) {
+    var running = getRunningEntry();
+    if (running) stopRunning();
+    var project = state.projects.find(function (p) { return p.id === projectId; });
+    if (!project) return;
+    var now = new Date();
+    state.entries.push({
+      id: uid(), projectId: project.id, projectName: project.name,
+      date: isoDate(now), start: timeNow(), end: null, duration: null
+    });
+    save();
+    render();
+  }
+
+  function stopRunning() {
+    var running = getRunningEntry();
+    if (!running) return;
+    var startDt = new Date(running.date + "T" + running.start);
+    var now = new Date();
+    var duration = Math.round((now - startDt) / 1000);
+    running.end = timeNow();
+    running.duration = duration;
+    save();
+    render();
+  }
+
+  function toggleProject(projectId) {
+    var running = getRunningEntry();
+    if (running && running.projectId === projectId) {
+      stopRunning();
+    } else {
+      startProject(projectId);
+    }
+  }
+
+  function addProject(name) {
+    name = name.trim();
+    if (!name) return;
+    state.projects.push({ id: uid(), name: name });
+    save();
+    render();
+  }
+
+  function deleteProject(projectId) {
+    var running = getRunningEntry();
+    if (running && running.projectId === projectId) {
+      alert("Dieses Projekt wird gerade erfasst. Bitte zuerst stoppen.");
+      return;
+    }
+    if (!confirm("Dieses Projekt wirklich löschen? Bereits erfasste Zeiten bleiben erhalten.")) return;
+    state.projects = state.projects.filter(function (p) { return p.id !== projectId; });
+    save();
+    render();
+  }
+
+  function deleteEntry(entryId) {
+    if (!confirm("Diesen Eintrag wirklich löschen?")) return;
+    state.entries = state.entries.filter(function (e) { return e.id !== entryId; });
+    save();
+    render();
+  }
+
+  function entriesForDate(dateObj) {
+    var iso = isoDate(dateObj);
+    return state.entries
+      .filter(function (e) { return e.date === iso; })
+      .sort(function (a, b) { return a.start.localeCompare(b.start); });
+  }
+
+  function svgTrash() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+  }
+
+  function renderProjects() {
+    var running = getRunningEntry();
+    var list = document.getElementById("projectList");
+    if (state.projects.length === 0) {
+      list.innerHTML = '<div class="empty-state">Noch keine Projekte. Leg unten dein erstes Projekt an.</div>';
+      return;
+    }
+    var html = "";
+    state.projects.forEach(function (p) {
+      var isRunning = running && running.projectId === p.id;
+      html += '<div class="project-row' + (isRunning ? ' running' : '') + '">';
+      if (editMode) {
+        html += '<button class="minus-btn" data-del-project="' + p.id + '" type="button" aria-label="Löschen">–</button>';
+      }
+      html += '<div class="project-name">' + escapeHtml(p.name) + '</div>';
+      if (isRunning) {
+        html += '<span class="project-elapsed"><span class="run-dot"></span><span id="liveElapsed">00:00:00</span></span>';
+      }
+      html += '<button class="toggle-btn' + (isRunning ? ' stop' : '') + '" data-toggle-project="' + p.id + '" type="button">' + (isRunning ? "Stop" : "Start") + '</button>';
+      html += '</div>';
+    });
+    list.innerHTML = html;
+  }
+
+  function renderDayLog() {
+    var card = document.getElementById("dayLogCard");
+    var rows = entriesForDate(currentDate);
+    if (rows.length === 0) {
+      card.innerHTML = '<div class="empty-state">Für diesen Tag noch keine Einträge.</div>';
+      return;
+    }
+    var html = "";
+    rows.forEach(function (e) {
+      var live = e.end === null;
+      html += '<div class="entry-row">';
+      html += '<div class="entry-main"><div class="entry-project">' + escapeHtml(e.projectName) + '</div>';
+      html += '<div class="entry-time">' + e.start.slice(0, 5) + ' – ' + (live ? "läuft…" : e.end.slice(0, 5)) + '</div></div>';
+      html += '<div class="entry-duration' + (live ? ' live' : '') + '">' + (live ? "—" : fmtDur(e.duration)) + '</div>';
+      if (!live) {
+        html += '<button class="delete-entry" data-del-entry="' + e.id + '" type="button" aria-label="Eintrag löschen">' + svgTrash() + '</button>';
+      }
+      html += '</div>';
+    });
+    card.innerHTML = html;
+  }
+
+  function renderSummary() {
+    var rows = entriesForDate(currentDate).filter(function (e) { return e.end !== null; });
+    var byProject = {};
+    var total = 0;
+    rows.forEach(function (e) {
+      byProject[e.projectName] = (byProject[e.projectName] || 0) + e.duration;
+      total += e.duration;
+    });
+    var names = Object.keys(byProject).sort(function (a, b) { return byProject[b] - byProject[a]; });
+    var chipsEl = document.getElementById("summaryChips");
+    if (names.length === 0) {
+      chipsEl.innerHTML = '<div class="empty-state" style="padding:0;">Noch keine abgeschlossenen Einträge an diesem Tag.</div>';
+    } else {
+      chipsEl.innerHTML = names.map(function (n) {
+        return '<div class="chip"><span class="chip-name">' + escapeHtml(n) + '</span><span class="chip-dur">' + fmtDur(byProject[n]) + '</span></div>';
+      }).join("");
+    }
+    document.getElementById("totalValue").textContent = fmtDur(total);
+  }
+
+  function updateDateLabel() {
+    document.getElementById("dateLabel").textContent = fmtDateLabel(currentDate);
+    document.getElementById("todayBtn").disabled = isoDate(currentDate) === isoDate(startOfDay(new Date()));
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function render() {
+    updateDateLabel();
+    renderProjects();
+    renderDayLog();
+    renderSummary();
+  }
+
+  function tick() {
+    var running = getRunningEntry();
+    if (!running) return;
+    var startDt = new Date(running.date + "T" + running.start);
+    var elapsed = Math.round((new Date() - startDt) / 1000);
+    var el = document.getElementById("liveElapsed");
+    if (el) el.textContent = fmtDur(elapsed);
+    if (isoDate(currentDate) === running.date) {
+      var durEl = document.querySelector(".entry-duration.live");
+      if (durEl) { /* still "läuft…", nothing to update here */ }
+    }
+  }
+
+  function buildCsv() {
+    var rows = state.entries
+      .filter(function (e) { return e.end !== null; })
+      .sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); });
+    var lines = ["Datum;Projekt;Start;Ende;Dauer (hh:mm:ss);Dauer (Stunden)"];
+    rows.forEach(function (e) {
+      var d = new Date(e.date + "T00:00:00");
+      var dateDe = pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear();
+      var hours = (e.duration / 3600).toFixed(2).replace(".", ",");
+      lines.push([dateDe, e.projectName, e.start.slice(0, 5), e.end.slice(0, 5), fmtDur(e.duration), hours].join(";"));
+    });
+    return "﻿" + lines.join("\r\n") + "\r\n";
+  }
+
+  async function exportCsv() {
+    var csv = buildCsv();
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    var filename = "Zeiterfassung_export.csv";
+    if (navigator.canShare && window.File) {
+      try {
+        var file = new File([blob], filename, { type: "text/csv" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Zeiterfassung Export" });
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  document.getElementById("prevDay").addEventListener("click", function () {
+    currentDate = new Date(currentDate.getTime() - 86400000);
+    render();
+  });
+  document.getElementById("nextDay").addEventListener("click", function () {
+    currentDate = new Date(currentDate.getTime() + 86400000);
+    render();
+  });
+  document.getElementById("todayBtn").addEventListener("click", function () {
+    currentDate = startOfDay(new Date());
+    render();
+  });
+  document.getElementById("editToggle").addEventListener("click", function () {
+    editMode = !editMode;
+    document.getElementById("editToggle").textContent = editMode ? "Fertig" : "Bearbeiten";
+    renderProjects();
+  });
+  document.getElementById("addProjectForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var input = document.getElementById("newProjectName");
+    addProject(input.value);
+    input.value = "";
+  });
+  document.getElementById("projectList").addEventListener("click", function (ev) {
+    var toggleId = ev.target.closest("[data-toggle-project]");
+    var delId = ev.target.closest("[data-del-project]");
+    if (toggleId) toggleProject(toggleId.getAttribute("data-toggle-project"));
+    if (delId) deleteProject(delId.getAttribute("data-del-project"));
+  });
+  document.getElementById("dayLogCard").addEventListener("click", function (ev) {
+    var delId = ev.target.closest("[data-del-entry]");
+    if (delId) deleteEntry(delId.getAttribute("data-del-entry"));
+  });
+  document.getElementById("exportBtn").addEventListener("click", exportCsv);
+
+  var infoSheet = document.getElementById("infoSheet");
+  document.getElementById("infoBtn").addEventListener("click", function () { infoSheet.classList.add("open"); });
+  document.getElementById("closeSheet").addEventListener("click", function () { infoSheet.classList.remove("open"); });
+  infoSheet.addEventListener("click", function (ev) { if (ev.target === infoSheet) infoSheet.classList.remove("open"); });
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    if (!confirm("Wirklich ALLE Projekte und Zeiteinträge unwiderruflich löschen?")) return;
+    state = { projects: [], entries: [] };
+    save();
+    render();
+    infoSheet.classList.remove("open");
+  });
+
+  load();
+  render();
+  tickHandle = setInterval(tick, 1000);
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persist().catch(function () {});
+}
+</script>
+</body>
+</html>
